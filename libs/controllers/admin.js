@@ -1,5 +1,6 @@
 const fp = require('fastify-plugin');
 const { empty, success, obj, user } = require('../schema/response');
+const { withMcpDeny } = require('../utils/mcp-deny');
 
 const TAG = '账号管理后台-超级管理员';
 
@@ -20,12 +21,12 @@ const adminController = fp(async (fastify, options) => {
     `${options.prefix}/admin/initSuperAdmin`,
     {
       onRequest: [authenticate.user],
-      schema: {
+      schema: withMcpDeny({
         tags: [TAG],
         summary: '初始化超级管理员',
         description: '系统初始化时把当前登录用户设为第一个超级管理员；已存在超级管理员时报错，其他管理员由超级管理员设置',
         response: empty('初始化成功')
-      }
+      })
     },
     async request => {
       await services.admin.initSuperAdmin(request.userInfo);
