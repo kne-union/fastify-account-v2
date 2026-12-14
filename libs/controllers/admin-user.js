@@ -1,6 +1,5 @@
 const fp = require('fastify-plugin');
 const { empty, success, editableProfile, userList } = require('../schema/response');
-const { withMcpDeny } = require('../utils/mcp-deny');
 
 const TAG = '账号管理后台-用户';
 
@@ -142,7 +141,8 @@ const adminUserController = fp(async (fastify, options) => {
     `${options.prefix}/admin/setSuperAdmin`,
     {
       onRequest: [authenticate.user, authenticate.admin],
-      schema: withMcpDeny({
+      schema: {
+        'x-mcp-deny': true,
         tags: [TAG],
         summary: '设置或取消超级管理员',
         body: {
@@ -154,7 +154,7 @@ const adminUserController = fp(async (fastify, options) => {
           }
         },
         response: empty('设置成功')
-      })
+      }
     },
     async request => {
       const { status, userId } = request.body;

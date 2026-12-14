@@ -19,4 +19,4 @@
 - 模块化设计，易于扩展和维护。
 - 支持多租户功能。
 - 提供详细的错误处理和日志记录。
-- `/account/*`（注册登录等）schema 带 `'x-mcp-deny': true`，配合 `@kne/fastify-mcp` 不进入 MCP catalog / allowlist；`/user/getUserInfo` 等用户信息接口不禁用；导出 `withMcpDeny`。
+- `/account/*`（注册登录等）schema 带 `'x-mcp-deny': true`，配合 `@kne/fastify-mcp` 不进入 MCP catalog / allowlist；`/user/getUserInfo` 等用户信息接口不禁用。
