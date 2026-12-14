@@ -102,5 +102,3 @@ const user = fp(
 
 module.exports = user;
 
-/** OpenAPI：`x-mcp-deny: true`，供宿主或其它插件声明不对 MCP 开放 */
-module.exports.withMcpDeny = require('./libs/utils/mcp-deny').withMcpDeny;
