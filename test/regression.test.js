@@ -227,6 +227,11 @@ describe('接口文档与问题修复回归', () => {
       if (!(schema.tags && schema.tags.length)) missing.push(`${name} tags`);
       if (!schema.summary) missing.push(`${name} summary`);
       if (!(schema.response && schema.response[200] && schema.response[200].description)) missing.push(`${name} response`);
+      // 仅资源路径 …/account/<action>（登录注册等）；不含 prefix 里的包名 /api/account/…
+      const url = String(route.url);
+      const isAccountResource = /\/account\/[^/]+$/.test(url) && !/\/(user|admin)\//.test(url);
+      if (isAccountResource && schema['x-mcp-deny'] !== true) missing.push(`${name} x-mcp-deny`);
+      if (/\/user\/getUserInfo$/.test(url) && schema['x-mcp-deny'] === true) missing.push(`${name} must-not-x-mcp-deny`);
       checkProps(`${name} body`, schema.body);
       checkProps(`${name} query`, schema.querystring || schema.query);
     });
