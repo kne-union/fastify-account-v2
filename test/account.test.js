@@ -45,9 +45,15 @@ describe('账号流程', () => {
     it('非测试模式不在响应中返回验证码', async () => {
       const prodApp = await buildApp({ options: { isTest: false } });
       try {
-        const response = await prodApp.call('POST', '/account/sendEmailCode', { payload: { email: 'prod@test.com' } });
-        assert.equal(response.status, 200);
-        assert.deepEqual(response.body, {});
+        const email = await prodApp.call('POST', '/account/sendEmailCode', { payload: { email: 'prod@test.com' } });
+        assert.equal(email.status, 200);
+        assert.deepEqual(email.body, {});
+        assert.match(prodApp.messages.at(-1).props.code, /^\d{6}$/);
+
+        const sms = await prodApp.call('POST', '/account/sendSMSCode', { payload: { phone: '13800000099' } });
+        assert.equal(sms.status, 200);
+        assert.deepEqual(sms.body, {});
+        assert.equal(prodApp.messages.at(-1).messageType, 0);
         assert.match(prodApp.messages.at(-1).props.code, /^\d{6}$/);
       } finally {
         await prodApp.fastify.close();
@@ -241,6 +247,13 @@ describe('账号流程', () => {
       assert.equal(response.body.message, zh.passwordAlreadyInitialized);
     });
 
+    it('未激活用户可以用手机号初始化密码', async () => {
+      await app.createUser({ email: null, phone: '13600000009', status: 10 });
+      const response = await app.call('POST', '/account/modifyPassword', { payload: { phone: '13600000009', oldPwd: 'pwd', newPwd: 'phone-pwd' } });
+      assert.equal(response.status, 200);
+      assert.ok(await app.login({ phone: '13600000009', password: 'phone-pwd' }));
+    });
+
     it('初始化改密查询用户时的其他错误原样抛出', async () => {
       const original = app.services.user.getUserInstanceByName;
       app.services.user.getUserInstanceByName = async () => {
@@ -313,6 +326,19 @@ describe('账号流程', () => {
       const response = await app.call('POST', '/account/resetPassword', { payload: { token, newPwd: 'new' } });
       assert.equal(response.status, 400);
       assert.equal(response.body.message, '用户不存在');
+    });
+
+    it('非测试模式忘记密码不返回 token', async () => {
+      const prodApp = await buildApp({ options: { isTest: false } });
+      try {
+        await prodApp.createUser({ email: 'forget-prod@test.com' });
+        const response = await prodApp.call('POST', '/account/forgetPwd', { payload: { email: 'forget-prod@test.com' } });
+        assert.equal(response.status, 200);
+        assert.deepEqual(response.body, {});
+        assert.equal(typeof prodApp.messages.at(-1).props.token, 'string');
+      } finally {
+        await prodApp.fastify.close();
+      }
     });
 
     it('手机号也可以找回密码', async () => {

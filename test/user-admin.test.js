@@ -141,6 +141,14 @@ describe('认证与用户、管理接口', () => {
     it('getUserInstance 不存在的用户报错', async () => {
       await assert.rejects(app.services.user.getUserInstance({ id: 'missing' }), { message: '用户不存在' });
     });
+
+    it('按账号名查询时省略状态则包含禁用用户', async () => {
+      const user = await app.createUser({ email: 'disabled-lookup@test.com', status: 11 });
+      const found = await app.services.user.getUserInstanceByName({ name: 'disabled-lookup@test.com' });
+      assert.equal(found.id, user.id);
+      assert.equal(found.status, 11);
+      await assert.rejects(app.services.user.getUserInstanceByName({ name: 'disabled-lookup@test.com', status: 0 }), { message: '用户不存在' });
+    });
   });
 
   describe('超级管理员初始化', () => {
@@ -241,6 +249,24 @@ describe('认证与用户、管理接口', () => {
 
       const normal = await app.call('GET', '/admin/getUserList', { token: admin.token, query: { 'filter[isSuperAdmin]': 'false' } });
       assert.ok(normal.body.pageData.every(item => item.isSuperAdmin !== true));
+    });
+
+    it('用户列表关键字同时匹配昵称、邮箱、手机号，空白关键字不筛选', async () => {
+      await app.createUser({ nickname: 'kw-nick', email: 'kw-mail@test.com', phone: '13700000001' });
+      const byNickname = await app.call('GET', '/admin/getUserList', { token: admin.token, query: { 'filter[keyword]': '  kw-nick  ' } });
+      assert.deepEqual(byNickname.body.pageData.map(item => item.nickname), ['kw-nick']);
+
+      const byEmail = await app.call('GET', '/admin/getUserList', { token: admin.token, query: { 'filter[keyword]': 'kw-mail' } });
+      assert.deepEqual(byEmail.body.pageData.map(item => item.email), ['kw-mail@test.com']);
+
+      const byPhone = await app.call('GET', '/admin/getUserList', { token: admin.token, query: { 'filter[keyword]': '13700000001' } });
+      assert.deepEqual(byPhone.body.pageData.map(item => item.phone), ['13700000001']);
+
+      const blank = await app.call('GET', '/admin/getUserList', { token: admin.token, query: { 'filter[keyword]': '   ' } });
+      assert.ok(blank.body.totalCount > 1);
+
+      const miss = await app.call('GET', '/admin/getUserList', { token: admin.token, query: { 'filter[keyword]': 'no-such-keyword-zz' } });
+      assert.deepEqual(miss.body.pageData, []);
     });
 
     it('用户列表按状态筛选', async () => {

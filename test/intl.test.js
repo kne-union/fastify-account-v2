@@ -40,6 +40,12 @@ describe('国际化', () => {
     assert.equal(createError(null, 'unknownMessageId').message, 'unknownMessageId');
   });
 
+  it('消息模板按占位符替换，缺值或未传参数时保留原占位符', () => {
+    assert.equal(createError(null, '剩余 {count} 次', { count: 2 }).message, '剩余 2 次');
+    assert.equal(createError(null, '剩余 {count} 次', {}).message, '剩余 {count} 次');
+    assert.equal(createError(null, '剩余 {count} 次').message, '剩余 {count} 次');
+  });
+
   it('未注册 fastify-intl 时 t 返回内置中文', async () => {
     const fastify = Fastify();
     const translator = createTranslator({ fastify, options: { name: 'account', intlNamespace: 'intl' } });
@@ -62,6 +68,10 @@ describe('国际化', () => {
 
     it('无语言头时使用默认语言', async () => {
       assert.equal(await loginMessage({}), '用户名或密码错误');
+    });
+
+    it('请求缺失时跳过空语言并回退到默认语言', async () => {
+      assert.equal(await app.fastify.account.translator.t(null, 'userNotFound'), '用户不存在');
     });
 
     it('按 accept-language 翻译', async () => {
