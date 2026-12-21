@@ -77,7 +77,7 @@ npm i --save @kne/fastify-account
 |------|------|
 | `user` | 用户认证。配置了 `options.getUserAuthenticate` 时委托给其返回的中间件（如 `() => fastify.oidc.authenticate.user`），否则等同 `tokenUser` |
 | `tokenUser` | 校验本插件签发的 `x-user-token` JWT，挂载 `request.authenticatePayload`、`request.userInfo`；用户状态不是 0/1（已禁用、已关闭等）时返回 401，旧 token 随之失效 |
-| `admin` | 校验当前用户是否为超级管理员 |
+| `admin` | 校验当前用户是否为超级管理员；不是时返回 403（已登录但权限不足，前端不应当作登录失效重新登录） |
 
 #### 国际化
 
