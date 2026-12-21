@@ -160,7 +160,7 @@ describe('认证与用户、管理接口', () => {
         const firstToken = await fresh.login({ email: first.email });
         const secondToken = await fresh.login({ email: second.email });
 
-        assert.equal((await fresh.call('GET', '/admin/getSuperAdminInfo', { token: firstToken })).status, 401);
+        assert.equal((await fresh.call('GET', '/admin/getSuperAdminInfo', { token: firstToken })).status, 403);
         assert.equal((await fresh.call('POST', '/admin/initSuperAdmin', { token: firstToken })).status, 200);
 
         const info = await fresh.call('GET', '/admin/getSuperAdminInfo', { token: firstToken });
@@ -184,7 +184,7 @@ describe('认证与用户、管理接口', () => {
       admin = await app.createAdmin();
     });
 
-    it('非超管访问返回 401', async () => {
+    it('非超管访问返回 403', async () => {
       const user = await app.createUser();
       const token = await app.login({ email: user.email });
       const endpoints = [
@@ -198,7 +198,7 @@ describe('认证与用户、管理接口', () => {
       ];
       for (const [method, url, payload] of endpoints) {
         const response = await app.call(method, url, { token, payload });
-        assert.equal(response.status, 401, url);
+        assert.equal(response.status, 403, url);
         assert.equal(response.body.message, zh.superAdminRequired, url);
       }
       assert.equal(await app.services.admin.checkIsSuperAdmin(user), false);
@@ -313,7 +313,7 @@ describe('认证与用户、管理接口', () => {
       await app.call('POST', '/admin/setSuperAdmin', { token: admin.token, payload: { userId: user.id, status: true } });
       assert.equal((await app.call('GET', '/admin/getSuperAdminInfo', { token })).status, 200);
       await app.call('POST', '/admin/setSuperAdmin', { token: admin.token, payload: { userId: user.id, status: false } });
-      assert.equal((await app.call('GET', '/admin/getSuperAdminInfo', { token })).status, 401);
+      assert.equal((await app.call('GET', '/admin/getSuperAdminInfo', { token })).status, 403);
     });
 
     it('操作不存在的用户报用户不存在', async () => {

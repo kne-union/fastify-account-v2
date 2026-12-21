@@ -6,7 +6,7 @@ const namespace = require('@kne/fastify-namespace');
 const httpErrors = require('http-errors');
 const { locale, createError, createTranslator } = require('./libs/utils/intl');
 
-const { Unauthorized } = httpErrors;
+const { Unauthorized, Forbidden } = httpErrors;
 
 const user = fp(
   async function(fastify, options) {
@@ -85,8 +85,9 @@ const user = fp(
             tokenUser,
             admin: async request => {
               const { services } = fastify[options.name];
+              // 已登录但不是超管：403，401 会被前端当成登录失效而重新登录
               if (!(await services.admin.checkIsSuperAdmin(request.userInfo))) {
-                throw createError(Unauthorized, 'superAdminRequired');
+                throw createError(Forbidden, 'superAdminRequired');
               }
               request.userInfo.isAdmin = true;
             }
